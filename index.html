@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>남초회 도서관리 시스템 - 목업</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            background-color: #f8fafc; /* Slate 50 */
+        }
+        /* Custom Tooltip Styling */
+        .tooltip-container {
+            position: relative;
+        }
+        .tooltip-content {
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            transform: translateY(5px);
+        }
+        .tooltip-container:hover .tooltip-content {
+            visibility: visible;
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            200: '#bbf7d0',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen text-slate-800 antialiased flex flex-col">
+
+    <!-- Global Exam Period Notice Banner -->
+    <div id="exam-banner" class="hidden w-full bg-gradient-to-r from-rose-600 to-amber-500 text-white text-center py-3 px-4 font-medium shadow-sm flex items-center justify-center gap-2.5 z-40">
+        <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+        <span>현재 <strong class="underline decoration-wavy">시험기간</strong>으로 설정되어 있어 신규 대출 및 예약이 전면 중단되었습니다. (기존 대출 반납만 가능)</span>
+    </div>
+
+    <!-- Header -->
+    <header class="w-full bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- 1. 로고 변경: 서브 타이틀 제거 -->
+            <div class="flex items-center gap-3">
+                <div class="bg-primary-600 text-white p-2 rounded-xl shadow-sm">
+                    <i data-lucide="sprout" class="w-5 h-5"></i>
+                </div>
+                <span class="text-lg font-bold text-slate-900 tracking-tight">남초회 도서관</span>
+            </div>
+
+            <!-- Page Navigation (User View vs Admin View) -->
+            <div class="flex items-center gap-3">
+                <button id="nav-user-btn" onclick="switchView('user')" class="px-4 py-2 text-xs font-bold rounded-lg bg-primary-50 text-primary-700 border border-primary-100 flex items-center gap-1.5 transition-all">
+                    <i data-lucide="book-open" class="w-4 h-4"></i> 사용자 모드
+                </button>
+                
+                <!-- 2. 관리자 모드 진입 버튼 -->
+                <button id="nav-admin-btn" onclick="openLoginModal()" class="px-4 py-2 text-xs font-bold rounded-lg text-slate-600 hover:bg-slate-100 border border-slate-200 flex items-center gap-1.5 transition-all">
+                    <i data-lucide="settings" class="w-4 h-4"></i> 관리자 모드 진입
+                </button>
+
+                <button id="admin-logout-btn" onclick="logoutAdmin()" class="hidden px-4 py-2 text-xs font-bold rounded-lg bg-rose-50 text-rose-700 border border-rose-100 flex items-center gap-1.5 transition-all">
+                    <i data-lucide="log-out" class="w-4 h-4"></i> 관리자 로그아웃
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- USER VIEW -->
+        <div id="view-user" class="space-y-6">
+            <!-- Search & Filters Panel -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-wrap gap-4 items-center justify-between">
+                <div class="flex flex-1 min-w-[280px] relative">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                        <i data-lucide="search" class="w-4 h-4"></i>
+                    </span>
+                    <input type="text" id="search-input" oninput="applyFilters()" placeholder="도서명으로 검색..." class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-primary-500 focus:bg-white transition-all">
+                </div>
+                
+                <div class="flex flex-wrap gap-3 items-center">
+                    <!-- Grade Filter -->
+                    <select id="filter-grade" onchange="applyFilters()" class="bg-slate-50 border border-slate-200 text-xs rounded-xl py-2 px-3 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        <option value="">학년 전체</option>
+                        <option value="1">1학년</option>
+                        <option value="2">2학년</option>
+                        <option value="3">3학년</option>
+                        <option value="4">4학년</option>
+                    </select>
+
+                    <!-- Semester Filter -->
+                    <select id="filter-semester" onchange="applyFilters()" class="bg-slate-50 border border-slate-200 text-xs rounded-xl py-2 px-3 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        <option value="">학기 전체</option>
+                        <option value="1">1학기</option>
+                        <option value="2">2학기</option>
+                    </select>
+
+                    <!-- Status Filter -->
+                    <select id="filter-status" onchange="applyFilters()" class="bg-slate-50 border border-slate-200 text-xs rounded-xl py-2 px-3 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        <option value="">상태 전체</option>
+                        <option value="AVAILABLE">대출가능</option>
+                        <option value="RENTED">대출중</option>
+                        <option value="HOLDING">예약 유예중</option>
+                        <option value="RESERVED">예약대기중</option>
+                    </select>
+
+                    <button onclick="resetFilters()" class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-xl border border-slate-200/80 transition-colors" title="필터 초기화">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Book Cards Grid -->
+            <div>
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">전체 기증 교재 목록</h3>
+                    <span class="text-xs text-slate-500">검색 결과: <strong id="user-results-count" class="text-primary-600">0</strong>건</span>
+                </div>
+                <div id="user-books-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <!-- Cards populated via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ADMIN VIEW (독립적인 페이지 구조로 렌더링) -->
+        <div id="view-admin" class="hidden space-y-6">
+            
+            <!-- Global Admin Control Dashboard -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- System Time & Info -->
+                <div class="space-y-1">
+                    <span class="text-3xs uppercase font-extrabold tracking-wider text-slate-400">시스템 정보</span>
+                    <h4 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                        <i data-lucide="monitor" class="w-4 h-4 text-slate-500"></i>
+                        도서관 운영 서버 관리
+                    </h4>
+                    <p class="text-2xs text-slate-500 pt-1 leading-relaxed">
+                        가상의 현재 날짜는 <strong class="text-slate-800">2026년 7월 20일</strong>로 설정되어 있습니다. (유예기간 계산에 적용됨)
+                    </p>
+                </div>
+
+                <!-- 5. 시험기간 관리자 날짜 입력 폼 -->
+                <div class="space-y-2 md:col-span-2 border-t md:border-t-0 md:border-l border-slate-200/80 md:pl-6 pt-4 md:pt-0">
+                    <span class="text-3xs uppercase font-extrabold tracking-wider text-slate-400">시험기간 학사 일정 설정</span>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="flex items-center gap-2">
+                            <input type="date" id="exam-start" value="2026-08-10" class="bg-slate-50 border border-slate-200 text-xs rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-primary-500">
+                            <span class="text-xs text-slate-400">~</span>
+                            <input type="date" id="exam-end" value="2026-08-15" class="bg-slate-50 border border-slate-200 text-xs rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-primary-500">
+                        </div>
+                        <button onclick="updateExamPeriod()" class="px-3.5 py-2 bg-slate-900 text-white text-xs font-bold rounded-lg hover:bg-slate-800 transition-colors">
+                            시험일정 설정 반영
+                        </button>
+                        <button id="btn-toggle-exam-direct" onclick="toggleExamDirect()" class="px-3 py-2 text-xs font-bold border border-slate-200 hover:bg-slate-50 rounded-lg text-rose-600 transition-colors">
+                            수동 즉시 활성화
+                        </button>
+                    </div>
+                    <p class="text-3xs text-slate-400">
+                        ※ 설정된 시험기간과 겹치도록 대여할 경우, 반납일은 자동으로 시험기간 직전일(시작일 하루 전)까지만 적용됩니다.
+                    </p>
+                </div>
+            </div>
+
+            <!-- 3. 고밀도 데이터 테이블 (우겨넣기 포맷) -->
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+                <div class="p-5 border-b border-slate-200 bg-slate-50/50 flex items-center justify-between">
+                    <div>
+                        <h4 class="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                            <i data-lucide="table-properties" class="w-4 h-4 text-primary-600"></i>
+                            도서 정보 초고밀도 제어 대장
+                        </h4>
+                        <p class="text-3xs text-slate-500 mt-0.5">책 등록 정보, 실시간 예약 대기열, 대출 일정 및 연체 관리를 단일 뷰에서 통합 제어합니다.</p>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-200 text-left">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-600 text-3xs font-extrabold uppercase tracking-wider">
+                                <th class="px-4 py-3 text-center w-12">이미지</th>
+                                <th class="px-4 py-3 min-w-[200px]">도서 정보 (학년/학기)</th>
+                                <th class="px-4 py-3 w-28">현재 상태</th>
+                                <th class="px-4 py-3 w-24">대출자</th>
+                                <th class="px-4 py-3 w-28">대출일</th>
+                                <th class="px-4 py-3 w-28">반납 (유예) 예정일</th>
+                                <th class="px-4 py-3 min-w-[180px]">예약 대기 순번</th>
+                                <th class="px-4 py-3 text-center w-36">동작 제어</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-table-body" class="divide-y divide-slate-100 text-xs">
+                            <!-- JS dynamic rendering -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Password Modal -->
+    <div id="login-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-2xl w-full max-w-sm mx-4 shadow-xl overflow-hidden p-6 space-y-4">
+            <div class="flex items-center gap-2.5 text-slate-900">
+                <div class="bg-amber-100 text-amber-800 p-2 rounded-lg">
+                    <i data-lucide="lock" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h4 class="font-bold text-sm">관리자 비밀번호 입력</h4>
+                    <p class="text-3xs text-slate-400">서버 보안인증 절차를 수행합니다.</p>
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <label for="admin-pw" class="text-3xs font-bold text-slate-500 uppercase">보안 키 입력</label>
+                <input type="password" id="admin-pw" placeholder="비밀번호 입력 (목업: admin123)" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary-500">
+                <p id="login-err" class="text-3xs text-rose-500 hidden font-semibold">비밀번호가 일치하지 않습니다.</p>
+            </div>
+
+            <div class="flex gap-2 justify-end pt-2">
+                <button onclick="closeLoginModal()" class="px-3.5 py-2 border border-slate-200 text-slate-600 text-xs font-bold rounded-lg hover:bg-slate-50 transition-colors">취소</button>
+                <button onclick="verifyAdminPassword()" class="px-4 py-2 bg-primary-600 text-white text-xs font-bold rounded-lg hover:bg-primary-700 transition-colors">인증 완료</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rental History Modal (For Admin Mode) -->
+    <div id="history-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-2xl w-full max-w-xl mx-4 shadow-2xl overflow-hidden transform scale-95 transition-all duration-300">
+            <div class="bg-slate-950 text-white p-5 flex items-center justify-between">
+                <div>
+                    <span class="text-3xs font-bold text-primary-400 tracking-wider uppercase">RENTAL HISTORY</span>
+                    <h4 id="history-modal-title" class="text-sm font-bold">도서 대여 기록</h4>
+                </div>
+                <button onclick="closeHistoryModal()" class="text-slate-400 hover:text-white transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5">
+                <div class="overflow-x-auto max-h-96">
+                    <table class="min-w-full divide-y divide-slate-200">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-3xs font-bold uppercase tracking-wider">
+                                <th class="px-4 py-2.5 text-left">번호</th>
+                                <th class="px-4 py-2.5 text-left">대출자</th>
+                                <th class="px-4 py-2.5 text-left">대출일</th>
+                                <th class="px-4 py-2.5 text-left">반납일 (예정일)</th>
+                                <th class="px-4 py-2.5 text-left">상태</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body" class="divide-y divide-slate-100 text-2xs">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="bg-slate-50 px-6 py-4 flex justify-end">
+                <button onclick="closeHistoryModal()" class="px-4 py-2 bg-slate-800 text-white text-xs font-bold rounded-lg hover:bg-slate-700 transition-colors">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script to handle all UI Logic and Mocking -->
+    <script>
+        // System Settings
+        const MOCK_TODAY = "2026-07-20"; // 가상 오늘의 날짜
+        let isSystemExamPeriod = false; // 수동 강제 시험기간 모드
+        let isAdminAuthorized = false;
+
+        // 학사 일정 상 시험기간 설정 (기본값)
+        let examConfig = {
+            start: "2026-08-10",
+            end: "2026-08-15"
+        };
+
+        // Mock Book Database
+        let books = [
+            {
+                id: 1,
+                title: "재배학원론",
+                grade: "3",
+                semester: "1",
+                image: "assets/cultivation.jpg",
+                status: "AVAILABLE", // AVAILABLE, RENTED, HOLDING, RESERVED
+                borrower: "",
+                rentDate: "",
+                dueDate: "",
+                holdUntil: "", // 4. 유예기간 3일 로직용
+                reservations: [],
+                history: [
+                    { id: 1, name: "박선배", rentDate: "2026-03-02", returnDate: "2026-04-01", status: "반납완료" },
+                    { id: 2, name: "김재배", rentDate: "2026-04-10", returnDate: "2026-05-10", status: "반납완료" },
+                    { id: 3, name: "최농학", rentDate: "2026-05-15", returnDate: "2026-06-14", status: "반납완료" }
+                ]
+            },
+            {
+                id: 2,
+                title: "농업유전학",
+                grade: "3",
+                semester: "1",
+                image: "assets/agri_genetics.jpg",
+                status: "RENTED",
+                borrower: "김농부",
+                rentDate: "2026-07-15",
+                dueDate: "2026-08-09", // 원래 8-15일 반납이지만 시험기간(8-10 시작)으로 인해 8-9로 단축된 예시
+                holdUntil: "",
+                reservations: ["이농학", "박스터디", "최배움"],
+                history: [
+                    { id: 1, name: "박선배", rentDate: "2026-04-05", returnDate: "2026-05-05", status: "반납완료" },
+                    { id: 2, name: "이유전", rentDate: "2026-05-10", returnDate: "2026-06-09", status: "반납완료" },
+                    { id: 3, name: "김농부", rentDate: "2026-07-15", returnDate: "-", status: "대출중" }
+                ]
+            },
+            {
+                id: 3,
+                title: "식물분류학",
+                grade: "2",
+                semester: "2",
+                image: "gradient:from-teal-600 to-emerald-800",
+                status: "HOLDING", // 4. 유예기간 3일 적용중 상태
+                borrower: "정식물", // 유예 대상자
+                rentDate: "",
+                dueDate: "",
+                holdUntil: "2026-07-22", // 7/20 반납되어 7/22까지 대출 유예
+                reservations: ["박분류", "안농학"],
+                history: [
+                    { id: 1, name: "오식물", rentDate: "2026-06-19", returnDate: "2026-07-20", status: "반납완료" }
+                ]
+            },
+            {
+                id: 4,
+                title: "토양학",
+                grade: "1",
+                semester: "2",
+                image: "gradient:from-amber-700 to-amber-900",
+                status: "AVAILABLE",
+                borrower: "",
+                rentDate: "",
+                dueDate: "",
+                holdUntil: "",
+                reservations: [],
+                history: [
+                    { id: 1, name: "정흙흙", rentDate: "2026-05-01", returnDate: "2026-05-31", status: "반납완료" }
+                ]
+            }
+        ];
+
+        // Active filters state
+        let currentFilters = {
+            search: "",
+            grade: "",
+            semester: "",
+            status: ""
+        };
+
+        // Init UI on load
+        window.addEventListener('DOMContentLoaded', () => {
+            checkAndSetExamStatus(); // 학사일정에 맞춰 시험기간인지 먼저 검출
+            applyFilters();
+            lucide.createIcons();
+        });
+
+        // 6. 시험기간 겹침 여부에 따른 반납 예정일 연산 함수
+        function calculateDueDate(rentDateStr) {
+            let rentDate = new Date(rentDateStr);
+            // 기본 반납 예정일: 1달 (30일 뒤)
+            let standardDueDate = new Date(rentDateStr);
+            standardDueDate.setDate(standardDueDate.getDate() + 30);
+
+            let examStartDate = new Date(examConfig.start);
+            let examEndDate = new Date(examConfig.end);
+
+            // 대출일이 시험기간 내부인 경우 대출 차단됨 (대출 승인 단계에서 이미 필터링)
+            // 대출일은 시험 전이지만, 반납 예정일이 시험기간에 걸쳐있는 경우
+            if (rentDate < examStartDate && standardDueDate >= examStartDate) {
+                // 반납기한은 시험 시작일 하루 전 (직전일)
+                let adjustedDueDate = new Date(examConfig.start);
+                adjustedDueDate.setDate(adjustedDueDate.getDate() - 1);
+                return adjustedDueDate.toISOString().split('T')[0];
+            }
+
+            return standardDueDate.toISOString().split('T')[0];
+        }
+
+        // 시험 학사 일정 및 수동 변경 갱신
+        function updateExamPeriod() {
+            const startVal = document.getElementById('exam-start').value;
+            const endVal = document.getElementById('exam-end').value;
+            if (!startVal || !endVal) {
+                alert("시험 일정을 올바르게 입력해 주세요.");
+                return;
+            }
+            examConfig.start = startVal;
+            examConfig.end = endVal;
+
+            alert(`시험 학사 일정이 갱신되었습니다:\n[${startVal} ~ ${endVal}]`);
+            checkAndSetExamStatus();
+            applyFilters();
+        }
+
+        // 수동 강제 시험기간 활성화/비활성화
+        function toggleExamDirect() {
+            isSystemExamPeriod = !isSystemExamPeriod;
+            const btn = document.getElementById('btn-toggle-exam-direct');
+            if (isSystemExamPeriod) {
+                btn.className = "px-3 py-2 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-lg transition-colors";
+                btn.innerText = "수동 해제";
+            } else {
+                btn.className = "px-3 py-2 text-xs font-bold border border-slate-200 hover:bg-slate-50 rounded-lg text-rose-600 transition-colors";
+                btn.innerText = "수동 즉시 활성화";
+            }
+            checkAndSetExamStatus();
+            applyFilters();
+        }
+
+        // 현재 날짜(MOCK_TODAY) 기준으로 시험기간 여부를 검사
+        function checkAndSetExamStatus() {
+            const banner = document.getElementById('exam-banner');
+            const today = new Date(MOCK_TODAY);
+            const start = new Date(examConfig.start);
+            const end = new Date(examConfig.end);
+
+            // 오늘이 시험 날짜 범위 내에 있거나, 관리자가 수동으로 즉시 활성화한 경우
+            if ((today >= start && today <= end) || isSystemExamPeriod) {
+                banner.classList.remove('hidden');
+                // 전역 플래그 설정
+                window.examPeriodActive = true;
+            } else {
+                banner.classList.add('hidden');
+                window.examPeriodActive = false;
+            }
+        }
+
+        // 2. 관리자 로그인 모달 제어
+        function openLoginModal() {
+            document.getElementById('login-modal').classList.remove('hidden');
+            document.getElementById('login-err').classList.add('hidden');
+            document.getElementById('admin-pw').value = '';
+        }
+
+        function closeLoginModal() {
+            document.getElementById('login-modal').classList.add('hidden');
+        }
+
+        function verifyAdminPassword() {
+            const pw = document.getElementById('admin-pw').value;
+            // 목업 상 간단 인증 (서버 관리 사양 준수 표기)
+            if (pw === 'admin123') {
+                isAdminAuthorized = true;
+                closeLoginModal();
+                switchView('admin');
+            } else {
+                document.getElementById('login-err').classList.remove('hidden');
+            }
+        }
+
+        function logoutAdmin() {
+            isAdminAuthorized = false;
+            switchView('user');
+        }
+
+        // 3. 독립적 뷰 스위치 (SPA 형태 탭 전환)
+        function switchView(mode) {
+            const userView = document.getElementById('view-user');
+            const adminView = document.getElementById('view-admin');
+            const navUserBtn = document.getElementById('nav-user-btn');
+            const navAdminBtn = document.getElementById('nav-admin-btn');
+            const adminLogoutBtn = document.getElementById('admin-logout-btn');
+
+            if (mode === 'admin') {
+                if (!isAdminAuthorized) {
+                    openLoginModal();
+                    return;
+                }
+                userView.classList.add('hidden');
+                adminView.classList.remove('hidden');
+
+                navUserBtn.className = "px-4 py-2 text-xs font-bold rounded-lg text-slate-600 hover:bg-slate-100 border border-slate-200 flex items-center gap-1.5 transition-all";
+                navAdminBtn.classList.add('hidden');
+                adminLogoutBtn.classList.remove('hidden');
+                
+                renderAdminTable();
+            } else {
+                userView.classList.remove('hidden');
+                adminView.classList.add('hidden');
+
+                navUserBtn.className = "px-4 py-2 text-xs font-bold rounded-lg bg-primary-50 text-primary-700 border border-primary-100 flex items-center gap-1.5 transition-all";
+                navAdminBtn.classList.remove('hidden');
+                adminLogoutBtn.classList.add('hidden');
+
+                applyFilters();
+            }
+            lucide.createIcons();
+        }
+
+        // 8. 검색 및 필터 다이나믹 핸들링
+        function applyFilters() {
+            currentFilters.search = document.getElementById('search-input').value.toLowerCase().trim();
+            currentFilters.grade = document.getElementById('filter-grade').value;
+            currentFilters.semester = document.getElementById('filter-semester').value;
+            currentFilters.status = document.getElementById('filter-status').value;
+
+            // Filter books list
+            let filtered = books.filter(book => {
+                const matchesSearch = book.title.toLowerCase().includes(currentFilters.search);
+                const matchesGrade = currentFilters.grade === "" || book.grade === currentFilters.grade;
+                const matchesSemester = currentFilters.semester === "" || book.semester === currentFilters.semester;
+                const matchesStatus = currentFilters.status === "" || book.status === currentFilters.status;
+
+                return matchesSearch && matchesGrade && matchesSemester && matchesStatus;
+            });
+
+            renderUserGrid(filtered);
+            document.getElementById('user-results-count').innerText = filtered.length;
+        }
+
+        function resetFilters() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('filter-grade').value = '';
+            document.getElementById('filter-semester').value = '';
+            document.getElementById('filter-status').value = '';
+            applyFilters();
+        }
+
+        // Render User Books Grid
+        function renderUserGrid(booksList) {
+            const grid = document.getElementById('user-books-grid');
+            grid.innerHTML = '';
+
+            if (booksList.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-12 text-center text-slate-400 bg-white rounded-2xl border border-slate-200">
+                        <i data-lucide="book-x" class="w-8 h-8 mx-auto mb-2 text-slate-300"></i>
+                        <p class="text-xs font-medium">검색 조건에 맞는 교재가 존재하지 않습니다.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            booksList.forEach(book => {
+                let coverHTML = '';
+                if (book.image.startsWith('gradient:')) {
+                    const gradientClass = book.image.replace('gradient:', '');
+                    coverHTML = `
+                        <div class="w-full aspect-[2/3] bg-gradient-to-br ${gradientClass} flex flex-col justify-between p-4 text-white relative overflow-hidden">
+                            <span class="text-[9px] tracking-wider font-extrabold uppercase opacity-80">남초회 기증도서</span>
+                            <div class="font-bold text-xs tracking-tight line-clamp-3 leading-snug">${book.title}</div>
+                        </div>
+                    `;
+                } else {
+                    coverHTML = `
+                        <img src="${book.image}" alt="${book.title}" class="w-full aspect-[2/3] object-cover hover:scale-105 transition-transform duration-300">
+                    `;
+                }
+
+                // Badges
+                let statusBadge = '';
+                if (book.status === 'AVAILABLE') {
+                    statusBadge = `<span class="px-2 py-0.5 text-3xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-md">대출가능</span>`;
+                } else if (book.status === 'RENTED') {
+                    statusBadge = `<span class="px-2 py-0.5 text-3xs font-extrabold bg-rose-100 text-rose-800 border border-rose-200 rounded-md">대출중</span>`;
+                } else if (book.status === 'HOLDING') {
+                    statusBadge = `<span class="px-2 py-0.5 text-3xs font-extrabold bg-amber-100 text-amber-800 border border-amber-200 rounded-md">예약 유예중 (3일)</span>`;
+                } else {
+                    statusBadge = `<span class="px-2 py-0.5 text-3xs font-extrabold bg-blue-100 text-blue-800 border border-blue-200 rounded-md">예약중</span>`;
+                }
+
+                // Tooltip info logic
+                let reservationHTML = '';
+                if (book.reservations.length > 0) {
+                    const queueList = book.reservations.map((name, index) => `${index + 1}. ${name}`).join('<br>');
+                    reservationHTML = `
+                        <div class="tooltip-container inline-flex items-center gap-1 text-3xs font-semibold text-slate-500 hover:text-primary-600 cursor-help mt-1.5">
+                            <i data-lucide="users-2" class="w-3.5 h-3.5"></i>
+                            <span>예약인원 <strong class="text-slate-800 font-bold">${book.reservations.length}</strong>명</span>
+                            
+                            <!-- Premium Custom Tooltip -->
+                            <div class="tooltip-content absolute left-0 bottom-full mb-2 bg-slate-900/95 text-white p-3 rounded-xl shadow-xl w-44 z-40 text-left border border-slate-700/50 backdrop-blur-md">
+                                <span class="block text-4xs uppercase font-extrabold text-primary-400 tracking-wider mb-1">대기 예약자 목록</span>
+                                <div class="space-y-0.5 text-3xs leading-relaxed opacity-90">
+                                    ${queueList}
+                                </div>
+                                <div class="absolute w-2 h-2 bg-slate-900 left-4 top-full -translate-y-1 rotate-45"></div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    reservationHTML = `
+                        <div class="inline-flex items-center gap-1 text-3xs font-medium text-slate-400 mt-1.5">
+                            <i data-lucide="users-2" class="w-3.5 h-3.5"></i>
+                            <span>대기 대행자 없음</span>
+                        </div>
+                    `;
+                }
+
+                // Action buttons based on status & exam period
+                let actionBtnHTML = '';
+                if (window.examPeriodActive) {
+                    actionBtnHTML = `
+                        <button disabled class="w-full py-2 bg-slate-100 text-slate-400 text-3xs font-bold rounded-lg cursor-not-allowed flex items-center justify-center gap-1">
+                            <i data-lucide="lock" class="w-3 h-3"></i> 시험기간 신규 제한
+                        </button>
+                    `;
+                } else {
+                    if (book.status === 'AVAILABLE') {
+                        actionBtnHTML = `
+                            <button onclick="handleRent(${book.id})" class="w-full py-2 bg-primary-600 text-white text-3xs font-bold rounded-lg hover:bg-primary-700 transition-colors shadow-xs flex items-center justify-center gap-1">
+                                <i data-lucide="check" class="w-3 h-3"></i> 대출 신청
+                            </button>
+                        `;
+                    } else if (book.status === 'HOLDING') {
+                        // 4. 유예기간 1순위 예약자만 신청 가능 시뮬레이션
+                        actionBtnHTML = `
+                            <button onclick="handleRentHolding(${book.id})" class="w-full py-2 bg-amber-600 hover:bg-amber-700 text-white text-3xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1">
+                                <i data-lucide="award" class="w-3 h-3"></i> [${book.borrower}] 대출 확인 승인
+                            </button>
+                        `;
+                    } else {
+                        actionBtnHTML = `
+                            <button onclick="handleReserve(${book.id})" class="w-full py-2 bg-white text-slate-700 border border-slate-200 text-3xs font-bold rounded-lg hover:bg-slate-50 transition-colors flex items-center justify-center gap-1">
+                                <i data-lucide="bookmark" class="w-3 h-3"></i> 대기 예약 신청
+                            </button>
+                        `;
+                    }
+                }
+
+                // Render structure
+                const cardHTML = `
+                    <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden flex flex-col justify-between">
+                        <div class="relative overflow-hidden aspect-[2/3] bg-slate-50 select-none">
+                            ${coverHTML}
+                            <div class="absolute top-2.5 left-2.5">
+                                ${statusBadge}
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 flex-1 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center gap-1.5 mb-1">
+                                    <span class="text-4xs font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">${book.grade}학년 ${book.semester}학기</span>
+                                </div>
+                                <h4 class="font-bold text-slate-800 text-xs tracking-tight line-clamp-2 leading-tight">${book.title}</h4>
+                                
+                                <div class="mt-3.5 space-y-1.5 border-t border-slate-50 pt-2.5">
+                                    ${book.status === 'RENTED' ? `
+                                        <div class="flex items-center justify-between text-3xs">
+                                            <span class="text-slate-400 font-medium">대출인</span>
+                                            <span class="font-bold text-slate-700">${book.borrower}</span>
+                                        </div>
+                                        <div class="flex items-center justify-between text-3xs">
+                                            <span class="text-slate-400 font-medium">반납예정일</span>
+                                            <span class="font-semibold text-slate-700">${book.dueDate}</span>
+                                        </div>
+                                    ` : ''}
+
+                                    ${book.status === 'HOLDING' ? `
+                                        <div class="flex items-center justify-between text-3xs bg-amber-50/50 p-1.5 rounded-lg border border-amber-100/50">
+                                            <span class="text-amber-600 font-bold">1순위 유예</span>
+                                            <span class="font-bold text-amber-800">${book.borrower} (${book.holdUntil}까지)</span>
+                                        </div>
+                                    ` : ''}
+
+                                    ${book.status === 'AVAILABLE' ? `
+                                        <div class="py-1 text-center text-3xs text-slate-400 font-medium bg-slate-50 rounded-lg">
+                                            현 대출자 없음
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            
+                            <div class="mt-4 pt-3 border-t border-slate-100 flex flex-col gap-2">
+                                ${reservationHTML}
+                                ${actionBtnHTML}
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                grid.innerHTML += cardHTML;
+            });
+
+            lucide.createIcons();
+        }
+
+        // 3. 관리자 테이블 렌더러 (고밀도 우겨넣기 포맷)
+        function renderAdminTable() {
+            const tbody = document.getElementById('admin-table-body');
+            tbody.innerHTML = '';
+
+            books.forEach(book => {
+                // Cover Small Thumbnail
+                let imgThumb = '';
+                if (book.image.startsWith('gradient:')) {
+                    const gradientClass = book.image.replace('gradient:', '');
+                    imgThumb = `<div class="w-8 h-12 rounded bg-gradient-to-br ${gradientClass} flex items-center justify-center text-white text-[6px] font-bold overflow-hidden">도서</div>`;
+                } else {
+                    imgThumb = `<img src="${book.image}" class="w-8 h-12 object-cover rounded shadow-xs">`;
+                }
+
+                // Queue text details
+                let reservationsText = '-';
+                if (book.reservations.length > 0) {
+                    reservationsText = book.reservations.map((n, i) => `
+                        <span class="inline-block bg-slate-100 text-slate-700 text-[10px] font-semibold px-1.5 py-0.5 rounded border border-slate-200">
+                            ${i + 1}순위: ${n}
+                        </span>
+                    `).join(' ');
+                }
+
+                // Table Actions
+                let actionHTML = `
+                    <div class="flex flex-col gap-1.5">
+                        <button onclick="showHistory(${book.id})" class="px-2 py-1 text-[10px] font-bold border border-slate-200 rounded-md hover:bg-slate-100 transition-colors w-full text-center">
+                            대여 이력
+                        </button>
+                `;
+
+                if (book.status === 'RENTED') {
+                    actionHTML += `
+                        <button onclick="handleReturn(${book.id})" class="px-2 py-1 text-[10px] font-bold bg-rose-600 text-white rounded-md hover:bg-rose-700 transition-colors w-full text-center">
+                            반납 처리
+                        </button>
+                    `;
+                } else if (book.status === 'HOLDING') {
+                    actionHTML += `
+                        <button onclick="handleRentHolding(${book.id})" class="px-2 py-1 text-[10px] font-bold bg-amber-500 text-white rounded-md hover:bg-amber-600 transition-colors w-full text-center">
+                            유예자 대출 승인
+                        </button>
+                        <button onclick="expireGracePeriod(${book.id})" class="px-2 py-1 text-[10px] font-bold border border-rose-200 text-rose-600 bg-rose-50 rounded-md hover:bg-rose-100 transition-colors w-full text-center" title="유예를 만료하고 다음 예약자에게 기회를 줍니다.">
+                            유예 강제 만료
+                        </button>
+                    `;
+                } else {
+                    // Available
+                    actionHTML += `
+                        <button onclick="adminManualRent(${book.id})" class="px-2 py-1 text-[10px] font-bold bg-primary-600 text-white rounded-md hover:bg-primary-700 transition-colors w-full text-center">
+                            수동 대출 등록
+                        </button>
+                    `;
+                }
+
+                actionHTML += `</div>`;
+
+                // Status text formatted
+                let statusText = '';
+                if (book.status === 'AVAILABLE') {
+                    statusText = '<span class="text-emerald-700 font-extrabold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100">대출 가능</span>';
+                } else if (book.status === 'RENTED') {
+                    statusText = '<span class="text-rose-700 font-extrabold bg-rose-50 px-1.5 py-0.5 rounded border border-rose-100">대출 중</span>';
+                } else if (book.status === 'HOLDING') {
+                    statusBadge = ``;
+                    statusText = `<span class="text-amber-700 font-extrabold bg-amber-50 px-1.5 py-0.5 rounded border border-amber-100">유예 (${book.holdUntil}限)</span>`;
+                }
+
+                const trHTML = `
+                    <tr class="hover:bg-slate-50/50 transition-colors">
+                        <td class="px-4 py-3 text-center">${imgThumb}</td>
+                        <td class="px-4 py-3">
+                            <div class="font-bold text-slate-900">${book.title}</div>
+                            <div class="text-[10px] text-slate-400 font-semibold mt-0.5">${book.grade}학년 ${book.semester}학기</div>
+                        </td>
+                        <td class="px-4 py-3">${statusText}</td>
+                        <td class="px-4 py-3 font-semibold text-slate-700">${book.borrower || '-'}</td>
+                        <td class="px-4 py-3 text-slate-500">${book.rentDate || '-'}</td>
+                        <td class="px-4 py-3 font-semibold text-slate-700">
+                            ${book.status === 'HOLDING' ? `<span class="text-amber-600 font-bold">${book.holdUntil} (유예일)</span>` : (book.dueDate || '-')}
+                        </td>
+                        <td class="px-4 py-3">${reservationsText}</td>
+                        <td class="px-4 py-3 text-center">${actionHTML}</td>
+                    </tr>
+                `;
+                tbody.innerHTML += trHTML;
+            });
+            lucide.createIcons();
+        }
+
+        // Action Simulation: Rent Book (User screen)
+        function handleRent(bookId) {
+            const userName = prompt("대출자 이름을 입력해 주세요:");
+            if (!userName) return;
+
+            const book = books.find(b => b.id === bookId);
+            if (book) {
+                book.status = "RENTED";
+                book.borrower = userName;
+                book.rentDate = MOCK_TODAY;
+                // 6. 시험기간에 겹치는지 체크하여 반납예정일 자동 조정
+                book.dueDate = calculateDueDate(MOCK_TODAY);
+
+                // Add to history
+                book.history.push({
+                    id: book.history.length + 1,
+                    name: userName,
+                    rentDate: MOCK_TODAY,
+                    returnDate: "-",
+                    status: "대출중"
+                });
+
+                alert(`[${book.title}] 대출이 승인되었습니다.\n반납 기한은 ${book.dueDate} 입니다.\n(시험기간 직전 기한 적용 완료)`);
+                applyFilters();
+            }
+        }
+
+        // Action Simulation: Rent holding book (for grace period user)
+        function handleRentHolding(bookId) {
+            const book = books.find(b => b.id === bookId);
+            if (book && book.status === 'HOLDING') {
+                const confirmClaim = confirm(`유예 수혜자 [${book.borrower}] 님의 실대여 처리를 승인하시겠습니까?`);
+                if (!confirmClaim) return;
+
+                book.status = "RENTED";
+                book.rentDate = MOCK_TODAY;
+                book.dueDate = calculateDueDate(MOCK_TODAY);
+                book.holdUntil = "";
+
+                // Add to log
+                book.history.push({
+                    id: book.history.length + 1,
+                    name: book.borrower,
+                    rentDate: MOCK_TODAY,
+                    returnDate: "-",
+                    status: "대출중"
+                });
+
+                alert(`유예 예약자 [${book.borrower}] 님의 도서 대출 등록이 성공적으로 처리되었습니다.\n기한: ${book.dueDate}`);
+                
+                if (isAdminAuthorized) renderAdminTable();
+                applyFilters();
+            }
+        }
+
+        // Action Simulation: Request Waitlist Queue
+        function handleReserve(bookId) {
+            const userName = prompt("예약 대기 신청자의 이름을 입력해 주세요:");
+            if (!userName) return;
+
+            const book = books.find(b => b.id === bookId);
+            if (book) {
+                book.reservations.push(userName);
+                alert(`[${book.title}]에 대한 예약 대기 순번 ${book.reservations.length}순위로 접수되었습니다.`);
+                applyFilters();
+            }
+        }
+
+        // Action Simulation: Return Book
+        function handleReturn(bookId) {
+            const book = books.find(b => b.id === bookId);
+            if (book && book.status === 'RENTED') {
+                // Update history log
+                const rentLog = book.history.find(h => h.status === '대출중' && h.returnDate === '-');
+                if (rentLog) {
+                    rentLog.returnDate = MOCK_TODAY;
+                    rentLog.status = "반납완료";
+                }
+
+                // 4. 유예기간 3일 로직
+                if (book.reservations.length > 0) {
+                    const firstPriorityUser = book.reservations.shift(); // FIFO 1순위 추출
+                    book.status = "HOLDING";
+                    book.borrower = firstPriorityUser;
+                    book.rentDate = "";
+                    book.dueDate = "";
+                    
+                    // 3일 유예 (7/20 반납 -> 7/20, 7/21, 7/22 동안 대출 보장)
+                    let holdDate = new Date(MOCK_TODAY);
+                    holdDate.setDate(holdDate.getDate() + 2); // 20일 기준 22일까지
+                    book.holdUntil = holdDate.toISOString().split('T')[0];
+
+                    alert(`반납 완료되었습니다.\n대기 예약자 [${firstPriorityUser}] 님을 위한 3일 유예기간(${book.holdUntil}까지)이 작동하여 '유예중' 상태로 보호됩니다.`);
+                } else {
+                    book.status = "AVAILABLE";
+                    book.borrower = "";
+                    book.rentDate = "";
+                    book.dueDate = "";
+                    book.holdUntil = "";
+                }
+
+                if (isAdminAuthorized) renderAdminTable();
+                applyFilters();
+            }
+        }
+
+        // 4. 유예 만료 처리 (관리자 강제 만료)
+        function expireGracePeriod(bookId) {
+            const book = books.find(b => b.id === bookId);
+            if (book && book.status === 'HOLDING') {
+                const prevUser = book.borrower;
+                
+                if (book.reservations.length > 0) {
+                    // 다음 순번 대기자에게 유예 이전
+                    const nextUser = book.reservations.shift();
+                    book.borrower = nextUser;
+                    
+                    let holdDate = new Date(MOCK_TODAY);
+                    holdDate.setDate(holdDate.getDate() + 2);
+                    book.holdUntil = holdDate.toISOString().split('T')[0];
+
+                    alert(`[${prevUser}] 님의 유예기한이 만료되어, 다음 순번 예약자 [${nextUser}] 님에게 3일 유예기한(${book.holdUntil}까지)이 승계되었습니다.`);
+                } else {
+                    // 더이상 대기자 없으므로 대출 가능 상태 전환
+                    book.status = "AVAILABLE";
+                    book.borrower = "";
+                    book.holdUntil = "";
+                    
+                    alert(`[${prevUser}] 님의 유예기한이 만료되었습니다. 예약 대기열이 비어 있어 즉시 대출가능 상태로 오픈됩니다.`);
+                }
+
+                if (isAdminAuthorized) renderAdminTable();
+                applyFilters();
+            }
+        }
+
+        // Admin Action: Manual Direct Rent
+        function adminManualRent(bookId) {
+            const userName = prompt("수동으로 대출 등록할 사용자의 이름을 입력해 주세요:");
+            if (!userName) return;
+
+            const book = books.find(b => b.id === bookId);
+            if (book) {
+                book.status = "RENTED";
+                book.borrower = userName;
+                book.rentDate = MOCK_TODAY;
+                book.dueDate = calculateDueDate(MOCK_TODAY);
+
+                book.history.push({
+                    id: book.history.length + 1,
+                    name: userName,
+                    rentDate: MOCK_TODAY,
+                    returnDate: "-",
+                    status: "대출중"
+                });
+
+                alert(`[${book.title}] 도서가 [${userName}] 님에게 수동 대출 등록되었습니다.\n반납 기한: ${book.dueDate}`);
+                
+                if (isAdminAuthorized) renderAdminTable();
+                applyFilters();
+            }
+        }
+
+        // Show Rental History Modal (Admin feature)
+        function showHistory(bookId) {
+            const targetBook = books.find(b => b.id === bookId);
+            if (!targetBook) return;
+
+            document.getElementById('history-modal-title').innerText = `[${targetBook.title}] 누적 대여 기록`;
+            const tbody = document.getElementById('history-table-body');
+            tbody.innerHTML = '';
+
+            if (targetBook.history.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">대여 기록이 존재하지 않습니다.</td></tr>`;
+            } else {
+                // Reverse to display newest first
+                [...targetBook.history].reverse().forEach((log) => {
+                    let statusLabel = '';
+                    if (log.status === '대출중') {
+                        statusLabel = `<span class="text-rose-600 font-bold bg-rose-50 px-2 py-0.5 rounded border border-rose-100">대출중</span>`;
+                    } else {
+                        statusLabel = `<span class="text-slate-500 font-medium bg-slate-50 px-2 py-0.5 rounded border border-slate-100">반납완료</span>`;
+                    }
+
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-slate-50/80 transition-colors">
+                            <td class="px-4 py-3 font-semibold text-slate-400">${log.id}</td>
+                            <td class="px-4 py-3 font-bold text-slate-900">${log.name}</td>
+                            <td class="px-4 py-3 text-slate-500">${log.rentDate}</td>
+                            <td class="px-4 py-3 text-slate-500">${log.returnDate}</td>
+                            <td class="px-4 py-3">${statusLabel}</td>
+                        </tr>
+                    `;
+                });
+            }
+
+            const modal = document.getElementById('history-modal');
+            modal.classList.remove('hidden');
+        }
+
+        function closeHistoryModal() {
+            const modal = document.getElementById('history-modal');
+            modal.classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
