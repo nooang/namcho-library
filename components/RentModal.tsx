@@ -135,7 +135,7 @@ export const RentModal: React.FC<ActionModalProps> = ({
             <p className="text-[11px] text-slate-500">
               {isRent
                 ? "농학과 스터디 회원 실명을 정확히 입력해주세요."
-                : "대출자가 반납 시 유예 순번으로 알림이 등록됩니다."}
+                : "대출자가 반납 시 대기 순번으로 알림이 등록됩니다."}
             </p>
           </div>
 

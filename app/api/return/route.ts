@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 2. 1순위 예약자 탐색 및 유예/개방 분기 연산
+    // 2. 1순위 예약자 탐색 및 대기/개방 분기 연산
     const nextReservation = book.reservations.find((r) => r.queueOrder === 1);
     const holdUntilStr = formatDate(addDays(today, 2)); // 오늘 포함 3일간 보호
 
@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
         });
       }
 
-      // 2-2. 예약자가 있는 경우 ➔ HOLDING (유예)
+      // 2-2. 예약자가 있는 경우 ➔ HOLDING (대기)
       if (nextReservation) {
         // 1순위 예약 데이터 삭제
         await tx.reservation.delete({

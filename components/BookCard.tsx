@@ -74,7 +74,7 @@ export const BookCard: React.FC<BookCardProps> = ({
             )}
             {book.status === "HOLDING" && (
               <span className="inline-flex items-center gap-1 bg-purple-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-sm">
-                <AlertCircle className="w-3 h-3" /> 유예중 (1순위)
+                <AlertCircle className="w-3 h-3" /> 대기중
               </span>
             )}
           </div>
@@ -109,13 +109,13 @@ export const BookCard: React.FC<BookCardProps> = ({
               <>
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1 text-slate-500">
-                    <User className="w-3.5 h-3.5" /> 1순위 유예자:
+                    <User className="w-3.5 h-3.5" /> 1순위 대기자:
                   </span>
                   <span className="font-semibold text-purple-700">{book.borrower}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1 text-slate-500">
-                    <Clock className="w-3.5 h-3.5" /> 유예 만료일:
+                    <Clock className="w-3.5 h-3.5" /> 대기 만료일:
                   </span>
                   <span className="font-semibold text-purple-600">{book.holdUntil}</span>
                 </div>

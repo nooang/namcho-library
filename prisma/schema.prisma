@@ -18,10 +18,10 @@ model Book {
   semester     String        // 1, 2학기
   imageUrl     String
   status       String        // "AVAILABLE", "RENTED", "HOLDING"
-  borrower     String?       // 현재 대출자 또는 유예 대상자 이름
+  borrower     String?       // 현재 대출자 또는 대기 대상자 이름
   rentDate     String?       // 대출 시작일 (YYYY-MM-DD)
   dueDate      String?       // 반납 예정일 (YYYY-MM-DD)
-  holdUntil    String?       // 3일 유예 기한 만료일 (YYYY-MM-DD)
+  holdUntil    String?       // 3일 대기 기한 만료일 (YYYY-MM-DD)
   reservations Reservation[]
   rentals      RentalLog[]
   createdAt    DateTime      @default(now())

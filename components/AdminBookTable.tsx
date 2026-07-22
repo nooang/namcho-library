@@ -1,7 +1,7 @@
 import React from "react";
 import { Book } from "./BookCard";
 import { RentalLog } from "./RentalHistoryModal";
-import { CheckCircle, Clock, AlertCircle, Users, History, RotateCcw, AlertTriangle } from "lucide-react";
+import { CheckCircle, Clock, AlertCircle, History, RotateCcw, AlertTriangle, Edit3, Trash2 } from "lucide-react";
 
 export interface BookWithRentals extends Book {
   rentals?: RentalLog[];
@@ -13,6 +13,8 @@ interface AdminBookTableProps {
   onReturnClick: (bookId: number) => void;
   onExpireGraceClick: (bookId: number) => void;
   onViewHistoryClick: (book: BookWithRentals) => void;
+  onEditClick: (book: Book) => void;
+  onDeleteClick: (bookId: number) => void;
 }
 
 export const AdminBookTable: React.FC<AdminBookTableProps> = ({
@@ -21,6 +23,8 @@ export const AdminBookTable: React.FC<AdminBookTableProps> = ({
   onReturnClick,
   onExpireGraceClick,
   onViewHistoryClick,
+  onEditClick,
+  onDeleteClick,
 }) => {
   return (
     <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -31,10 +35,10 @@ export const AdminBookTable: React.FC<AdminBookTableProps> = ({
               <th className="py-3 px-4 w-16">표지</th>
               <th className="py-3 px-4 min-w-[160px]">도서명 / 학년학기</th>
               <th className="py-3 px-4 w-28">현재 상태</th>
-              <th className="py-3 px-4 w-28">대출/유예자</th>
-              <th className="py-3 px-4 min-w-[130px]">반납/유예예정일</th>
+              <th className="py-3 px-4 w-28">대출/대기자</th>
+              <th className="py-3 px-4 min-w-[130px]">반납/대기예정일</th>
               <th className="py-3 px-4 min-w-[180px]">예약 대기열 전체</th>
-              <th className="py-3 px-4 text-right min-w-[200px]">동작 제어</th>
+              <th className="py-3 px-4 text-right min-w-[240px]">동작 제어</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200">
@@ -79,7 +83,7 @@ export const AdminBookTable: React.FC<AdminBookTableProps> = ({
                     )}
                     {book.status === "HOLDING" && (
                       <span className="inline-flex items-center gap-1 bg-purple-100 text-purple-800 text-[11px] font-bold px-2.5 py-1 rounded-full">
-                        <AlertCircle className="w-3 h-3" /> 유예중
+                        <AlertCircle className="w-3 h-3" /> 대기중
                       </span>
                     )}
                   </td>
@@ -120,11 +124,11 @@ export const AdminBookTable: React.FC<AdminBookTableProps> = ({
 
                   {/* Actions */}
                   <td className="py-2.5 px-4 text-right">
-                    <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                    <div className="flex items-center justify-end gap-1 flex-wrap">
                       {book.status === "RENTED" && (
                         <button
                           onClick={() => onReturnClick(book.id)}
-                          className="bg-slate-800 hover:bg-black text-white text-[11px] font-semibold px-2.5 py-1.5 rounded transition-colors flex items-center gap-1"
+                          className="bg-slate-800 hover:bg-black text-white text-[11px] font-semibold px-2 py-1 rounded transition-colors flex items-center gap-1"
                         >
                           <RotateCcw className="w-3 h-3" /> 반납
                         </button>
@@ -134,15 +138,15 @@ export const AdminBookTable: React.FC<AdminBookTableProps> = ({
                         <>
                           <button
                             onClick={() => onRentClick(book)}
-                            className="bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded transition-colors"
+                            className="bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-semibold px-2 py-1 rounded transition-colors"
                           >
-                            유예자 대출
+                            대기자 대출
                           </button>
                           <button
                             onClick={() => onExpireGraceClick(book.id)}
-                            className="bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded transition-colors flex items-center gap-1"
+                            className="bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold px-2 py-1 rounded transition-colors flex items-center gap-1"
                           >
-                            <AlertTriangle className="w-3 h-3" /> 유예 만료
+                            <AlertTriangle className="w-3 h-3" /> 만료
                           </button>
                         </>
                       )}
@@ -150,17 +154,34 @@ export const AdminBookTable: React.FC<AdminBookTableProps> = ({
                       {book.status === "AVAILABLE" && (
                         <button
                           onClick={() => onRentClick(book)}
-                          className="bg-primary-600 hover:bg-primary-700 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded transition-colors"
+                          className="bg-primary-600 hover:bg-primary-700 text-white text-[11px] font-semibold px-2 py-1 rounded transition-colors"
                         >
-                          수동 대출
+                          대출
                         </button>
                       )}
 
                       <button
                         onClick={() => onViewHistoryClick(book)}
-                        className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold px-2.5 py-1.5 rounded border border-slate-200 transition-colors flex items-center gap-1"
+                        className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold px-2 py-1 rounded border border-slate-200 transition-colors flex items-center gap-1"
                       >
                         <History className="w-3 h-3 text-slate-500" /> 이력
+                      </button>
+
+                      {/* Edit & Delete Buttons */}
+                      <button
+                        onClick={() => onEditClick(book)}
+                        className="bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold px-2 py-1 rounded border border-blue-200 transition-colors flex items-center gap-0.5"
+                        title="교재 정보 수정"
+                      >
+                        <Edit3 className="w-3 h-3" /> 수정
+                      </button>
+
+                      <button
+                        onClick={() => onDeleteClick(book.id)}
+                        className="bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-semibold px-2 py-1 rounded border border-red-200 transition-colors flex items-center gap-0.5"
+                        title="도서 삭제"
+                      >
+                        <Trash2 className="w-3 h-3" /> 삭제
                       </button>
                     </div>
                   </td>

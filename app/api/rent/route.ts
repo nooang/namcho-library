@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 // 날짜 포맷 유틸리티 (YYYY-MM-DD)
 function formatDate(date: Date): string {
   return date.toISOString().split("T")[0];
@@ -95,7 +97,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(
           {
             success: false,
-            error: `현재 이 도서는 1순위 예약자(${book.borrower})를 위한 3일 유예 상태입니다.`,
+            error: `현재 이 도서는 1순위 예약자(${book.borrower})를 위한 3일 대기 상태입니다.`,
           },
           { status: 403 }
         );

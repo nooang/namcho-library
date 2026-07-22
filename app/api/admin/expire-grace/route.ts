@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 function formatDate(date: Date): string {
   return date.toISOString().split("T")[0];
 }
@@ -45,7 +47,7 @@ export async function POST(request: NextRequest) {
 
     if (book.status !== "HOLDING") {
       return NextResponse.json(
-        { success: false, error: "현재 예약 유예 중인(HOLDING) 도서만 유예 만료 처리가 가능합니다." },
+        { success: false, error: "현재 예약 대기 중인(HOLDING) 도서만 대기 만료 처리가 가능합니다." },
         { status: 400 }
       );
     }
@@ -55,7 +57,7 @@ export async function POST(request: NextRequest) {
 
     await prisma.$transaction(async (tx) => {
       if (nextReservation) {
-        // 2-1. 다음 대기자가 있는 경우: 유예 승계 (HOLDING 유지 및 다음 대상자로 승계)
+        // 2-1. 다음 대기자가 있는 경우: 대기 승계 (HOLDING 유지 및 다음 대상자로 승계)
         await tx.reservation.delete({
           where: { id: nextReservation.id },
         });
@@ -104,7 +106,7 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     console.error("POST /api/admin/expire-grace Error:", error);
     return NextResponse.json(
-      { success: false, error: "유예 만료 처리 중 오류가 발생했습니다." },
+      { success: false, error: "대기 만료 처리 중 오류가 발생했습니다." },
       { status: 500 }
     );
   }

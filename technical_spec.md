@@ -72,10 +72,10 @@ model Book {
   semester     String        // 1, 2학기
   imageUrl     String
   status       String        // "AVAILABLE", "RENTED", "HOLDING"
-  borrower     String?       // 현재 대출자 또는 유예 대상자 이름
+  borrower     String?       // 현재 대출자 또는 대기 대상자 이름
   rentDate     String?       // 대출 시작일 (YYYY-MM-DD)
   dueDate      String?       // 반납 예정일 (YYYY-MM-DD)
-  holdUntil    String?       // 3일 유예 기한 만료일 (YYYY-MM-DD)
+  holdUntil    String?       // 3일 대기 기한 만료일 (YYYY-MM-DD)
   reservations Reservation[]
   rentals      RentalLog[]
   createdAt    DateTime      @default(now())
@@ -117,7 +117,7 @@ model SystemSetting {
 *   **파라미터**: `bookId`, `borrowerName`
 *   **검증 단계**:
     1.  현재 전역 시스템 모드가 **시험기간**인지 확인 ➔ 시험기간이면 대출 거부 및 에러 반환.
-    2.  도서 상태가 `AVAILABLE`인지 혹은 `HOLDING` 상태이고 `borrowerName`이 유예 1순위 예약자와 일치하는지 확인 ➔ 불일치 시 대출 거부.
+    2.  도서 상태가 `AVAILABLE`인지 혹은 `HOLDING` 상태이고 `borrowerName`이 대기 1순위 예약자와 일치하는지 확인 ➔ 불일치 시 대출 거부.
 3.  **반납일 연산**:
     *   기본 반납 기한: 오늘 + 30일
     *   시스템 설정의 시험 시작일(`exam_start`) 조회 후, `오늘 + 30일 >= 시험시작일` 인 경우 반납 예정일을 **시험시작일 - 1일**로 제한 조정.
@@ -127,7 +127,7 @@ model SystemSetting {
 
 ### 4.2. [POST] `/api/return` (도서 반납 - 관리자 전용)
 *   **파라미터**: `bookId` (인증: Session Token 검증)
-*   **반납 완료 및 유예기간(3일) 연산**:
+*   **반납 완료 및 대기기간(3일) 연산**:
     1.  도서 `RentalLog` 중 현재 활성화된(returnedAt == "-") 로그의 `returnedAt`을 오늘 날짜로 기록.
     2.  `Reservation` 테이블에서 `bookId`에 해당하는 예약 중 `queueOrder`가 가장 높은(1순위) 데이터를 탐색.
     3.  **대기자가 있는 경우**:
@@ -138,15 +138,20 @@ model SystemSetting {
     4.  **대기자가 없는 경우**:
         *   도서 상태 ➔ `AVAILABLE`, 대출자/기한 필드 비움.
 
-### 4.3. [POST] `/api/admin/expire-grace` (유예 강제 만료 - 관리자 전용)
+### 4.3. [POST] `/api/admin/expire-grace` (대기 강제 만료 - 관리자 전용)
 *   **파라미터**: `bookId`
-*   **유예 승계 로직**:
+*   **대기 승계 로직**:
     1.  대기 예약자가 또 존재하는지 조회.
     2.  **다음 대기자가 있을 때**:
         *   상태 `HOLDING` 유지, `borrower`를 2순위 예약자 이름으로 변경, `holdUntil`을 오늘 + 2일로 재설정.
         *   해당 예약 내역을 예약 테이블에서 지우고 후순위 대기열 재정렬.
     3.  **대기자가 없을 때**:
         *   상태 `AVAILABLE`로 전환, `borrower` 및 `holdUntil` 클리어.
+
+### 4.4. [POST/PUT/DELETE] `/api/admin/books` (도서 등록/수정/삭제 - 관리자 전용)
+*   **[POST]**: 신규 도서 등록 (`title`, `grade`, `semester`, `imageUrl` ➔ `status: "AVAILABLE"` 생성)
+*   **[PUT]**: 기존 도서 정보 수정 (`id`, `title`, `grade`, `semester`, `imageUrl` 업데이트)
+*   **[DELETE]**: 도서 삭제 (`id` ➔ 단, `status === "RENTED"` 또는 `"HOLDING"` 시 삭제 금지 400 에러 반환)
 
 ---
 
@@ -167,7 +172,7 @@ gantt
     DB 스키마 마이그레이션      :active, 2026-07-21, 2d
     section API 개발
     대출/반납 핵심 API 구현     : 2026-07-23, 3d
-    유예만료 및 시험일정 로직 구현 : 2026-07-26, 2d
+    대기만료 및 시험일정 로직 구현 : 2026-07-26, 2d
     section 프론트엔드
     Next.js UI 컴포넌트 개발     : 2026-07-28, 4d
     사용자/관리자 뷰 퍼블리싱     : 2026-08-01, 3d

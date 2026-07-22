@@ -126,7 +126,7 @@
                         <option value="">상태 전체</option>
                         <option value="AVAILABLE">대출가능</option>
                         <option value="RENTED">대출중</option>
-                        <option value="HOLDING">예약 유예중</option>
+                        <option value="HOLDING">예약 대기중</option>
                         <option value="RESERVED">예약대기중</option>
                     </select>
 
@@ -161,7 +161,7 @@
                         도서관 운영 서버 관리
                     </h4>
                     <p class="text-2xs text-slate-500 pt-1 leading-relaxed">
-                        가상의 현재 날짜는 <strong class="text-slate-800">2026년 7월 20일</strong>로 설정되어 있습니다. (유예기간 계산에 적용됨)
+                        가상의 현재 날짜는 <strong class="text-slate-800">2026년 7월 20일</strong>로 설정되어 있습니다. (대기기간 계산에 적용됨)
                     </p>
                 </div>
 
@@ -208,7 +208,7 @@
                                 <th class="px-4 py-3 w-28">현재 상태</th>
                                 <th class="px-4 py-3 w-24">대출자</th>
                                 <th class="px-4 py-3 w-28">대출일</th>
-                                <th class="px-4 py-3 w-28">반납 (유예) 예정일</th>
+                                <th class="px-4 py-3 w-28">반납 (대기) 예정일</th>
                                 <th class="px-4 py-3 min-w-[180px]">예약 대기 순번</th>
                                 <th class="px-4 py-3 text-center w-36">동작 제어</th>
                             </tr>
@@ -309,7 +309,7 @@
                 borrower: "",
                 rentDate: "",
                 dueDate: "",
-                holdUntil: "", // 4. 유예기간 3일 로직용
+                holdUntil: "", // 4. 대기기간 3일 로직용
                 reservations: [],
                 history: [
                     { id: 1, name: "박선배", rentDate: "2026-03-02", returnDate: "2026-04-01", status: "반납완료" },
@@ -341,11 +341,11 @@
                 grade: "2",
                 semester: "2",
                 image: "gradient:from-teal-600 to-emerald-800",
-                status: "HOLDING", // 4. 유예기간 3일 적용중 상태
-                borrower: "정식물", // 유예 대상자
+                status: "HOLDING", // 4. 대기기간 3일 적용중 상태
+                borrower: "정식물", // 대기 대상자
                 rentDate: "",
                 dueDate: "",
-                holdUntil: "2026-07-22", // 7/20 반납되어 7/22까지 대출 유예
+                holdUntil: "2026-07-22", // 7/20 반납되어 7/22까지 대출 대기
                 reservations: ["박분류", "안농학"],
                 history: [
                     { id: 1, name: "오식물", rentDate: "2026-06-19", returnDate: "2026-07-20", status: "반납완료" }
@@ -585,7 +585,7 @@
                 } else if (book.status === 'RENTED') {
                     statusBadge = `<span class="px-2 py-0.5 text-3xs font-extrabold bg-rose-100 text-rose-800 border border-rose-200 rounded-md">대출중</span>`;
                 } else if (book.status === 'HOLDING') {
-                    statusBadge = `<span class="px-2 py-0.5 text-3xs font-extrabold bg-amber-100 text-amber-800 border border-amber-200 rounded-md">예약 유예중 (3일)</span>`;
+                    statusBadge = `<span class="px-2 py-0.5 text-3xs font-extrabold bg-amber-100 text-amber-800 border border-amber-200 rounded-md">예약 대기중 (3일)</span>`;
                 } else {
                     statusBadge = `<span class="px-2 py-0.5 text-3xs font-extrabold bg-blue-100 text-blue-800 border border-blue-200 rounded-md">예약중</span>`;
                 }
@@ -634,7 +634,7 @@
                             </button>
                         `;
                     } else if (book.status === 'HOLDING') {
-                        // 4. 유예기간 1순위 예약자만 신청 가능 시뮬레이션
+                        // 4. 대기기간 1순위 예약자만 신청 가능 시뮬레이션
                         actionBtnHTML = `
                             <button onclick="handleRentHolding(${book.id})" class="w-full py-2 bg-amber-600 hover:bg-amber-700 text-white text-3xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1">
                                 <i data-lucide="award" class="w-3 h-3"></i> [${book.borrower}] 대출 확인 승인
@@ -680,7 +680,7 @@
 
                                     ${book.status === 'HOLDING' ? `
                                         <div class="flex items-center justify-between text-3xs bg-amber-50/50 p-1.5 rounded-lg border border-amber-100/50">
-                                            <span class="text-amber-600 font-bold">1순위 유예</span>
+                                            <span class="text-amber-600 font-bold">1순위 대기</span>
                                             <span class="font-bold text-amber-800">${book.borrower} (${book.holdUntil}까지)</span>
                                         </div>
                                     ` : ''}
@@ -749,10 +749,10 @@
                 } else if (book.status === 'HOLDING') {
                     actionHTML += `
                         <button onclick="handleRentHolding(${book.id})" class="px-2 py-1 text-[10px] font-bold bg-amber-500 text-white rounded-md hover:bg-amber-600 transition-colors w-full text-center">
-                            유예자 대출 승인
+                            대기자 대출 승인
                         </button>
-                        <button onclick="expireGracePeriod(${book.id})" class="px-2 py-1 text-[10px] font-bold border border-rose-200 text-rose-600 bg-rose-50 rounded-md hover:bg-rose-100 transition-colors w-full text-center" title="유예를 만료하고 다음 예약자에게 기회를 줍니다.">
-                            유예 강제 만료
+                        <button onclick="expireGracePeriod(${book.id})" class="px-2 py-1 text-[10px] font-bold border border-rose-200 text-rose-600 bg-rose-50 rounded-md hover:bg-rose-100 transition-colors w-full text-center" title="대기를 만료하고 다음 예약자에게 기회를 줍니다.">
+                            대기 강제 만료
                         </button>
                     `;
                 } else {
@@ -774,7 +774,7 @@
                     statusText = '<span class="text-rose-700 font-extrabold bg-rose-50 px-1.5 py-0.5 rounded border border-rose-100">대출 중</span>';
                 } else if (book.status === 'HOLDING') {
                     statusBadge = ``;
-                    statusText = `<span class="text-amber-700 font-extrabold bg-amber-50 px-1.5 py-0.5 rounded border border-amber-100">유예 (${book.holdUntil}限)</span>`;
+                    statusText = `<span class="text-amber-700 font-extrabold bg-amber-50 px-1.5 py-0.5 rounded border border-amber-100">대기 (${book.holdUntil}限)</span>`;
                 }
 
                 const trHTML = `
@@ -788,7 +788,7 @@
                         <td class="px-4 py-3 font-semibold text-slate-700">${book.borrower || '-'}</td>
                         <td class="px-4 py-3 text-slate-500">${book.rentDate || '-'}</td>
                         <td class="px-4 py-3 font-semibold text-slate-700">
-                            ${book.status === 'HOLDING' ? `<span class="text-amber-600 font-bold">${book.holdUntil} (유예일)</span>` : (book.dueDate || '-')}
+                            ${book.status === 'HOLDING' ? `<span class="text-amber-600 font-bold">${book.holdUntil} (대기일)</span>` : (book.dueDate || '-')}
                         </td>
                         <td class="px-4 py-3">${reservationsText}</td>
                         <td class="px-4 py-3 text-center">${actionHTML}</td>
@@ -830,7 +830,7 @@
         function handleRentHolding(bookId) {
             const book = books.find(b => b.id === bookId);
             if (book && book.status === 'HOLDING') {
-                const confirmClaim = confirm(`유예 수혜자 [${book.borrower}] 님의 실대여 처리를 승인하시겠습니까?`);
+                const confirmClaim = confirm(`대기 수혜자 [${book.borrower}] 님의 실대여 처리를 승인하시겠습니까?`);
                 if (!confirmClaim) return;
 
                 book.status = "RENTED";
@@ -847,7 +847,7 @@
                     status: "대출중"
                 });
 
-                alert(`유예 예약자 [${book.borrower}] 님의 도서 대출 등록이 성공적으로 처리되었습니다.\n기한: ${book.dueDate}`);
+                alert(`대기 예약자 [${book.borrower}] 님의 도서 대출 등록이 성공적으로 처리되었습니다.\n기한: ${book.dueDate}`);
                 
                 if (isAdminAuthorized) renderAdminTable();
                 applyFilters();
@@ -878,7 +878,7 @@
                     rentLog.status = "반납완료";
                 }
 
-                // 4. 유예기간 3일 로직
+                // 4. 대기기간 3일 로직
                 if (book.reservations.length > 0) {
                     const firstPriorityUser = book.reservations.shift(); // FIFO 1순위 추출
                     book.status = "HOLDING";
@@ -886,12 +886,12 @@
                     book.rentDate = "";
                     book.dueDate = "";
                     
-                    // 3일 유예 (7/20 반납 -> 7/20, 7/21, 7/22 동안 대출 보장)
+                    // 3일 대기 (7/20 반납 -> 7/20, 7/21, 7/22 동안 대출 보장)
                     let holdDate = new Date(MOCK_TODAY);
                     holdDate.setDate(holdDate.getDate() + 2); // 20일 기준 22일까지
                     book.holdUntil = holdDate.toISOString().split('T')[0];
 
-                    alert(`반납 완료되었습니다.\n대기 예약자 [${firstPriorityUser}] 님을 위한 3일 유예기간(${book.holdUntil}까지)이 작동하여 '유예중' 상태로 보호됩니다.`);
+                    alert(`반납 완료되었습니다.\n대기 예약자 [${firstPriorityUser}] 님을 위한 3일 대기기간(${book.holdUntil}까지)이 작동하여 '대기중' 상태로 보호됩니다.`);
                 } else {
                     book.status = "AVAILABLE";
                     book.borrower = "";
@@ -905,14 +905,14 @@
             }
         }
 
-        // 4. 유예 만료 처리 (관리자 강제 만료)
+        // 4. 대기 만료 처리 (관리자 강제 만료)
         function expireGracePeriod(bookId) {
             const book = books.find(b => b.id === bookId);
             if (book && book.status === 'HOLDING') {
                 const prevUser = book.borrower;
                 
                 if (book.reservations.length > 0) {
-                    // 다음 순번 대기자에게 유예 이전
+                    // 다음 순번 대기자에게 대기 이전
                     const nextUser = book.reservations.shift();
                     book.borrower = nextUser;
                     
@@ -920,14 +920,14 @@
                     holdDate.setDate(holdDate.getDate() + 2);
                     book.holdUntil = holdDate.toISOString().split('T')[0];
 
-                    alert(`[${prevUser}] 님의 유예기한이 만료되어, 다음 순번 예약자 [${nextUser}] 님에게 3일 유예기한(${book.holdUntil}까지)이 승계되었습니다.`);
+                    alert(`[${prevUser}] 님의 대기기한이 만료되어, 다음 순번 예약자 [${nextUser}] 님에게 3일 대기기한(${book.holdUntil}까지)이 승계되었습니다.`);
                 } else {
                     // 더이상 대기자 없으므로 대출 가능 상태 전환
                     book.status = "AVAILABLE";
                     book.borrower = "";
                     book.holdUntil = "";
                     
-                    alert(`[${prevUser}] 님의 유예기한이 만료되었습니다. 예약 대기열이 비어 있어 즉시 대출가능 상태로 오픈됩니다.`);
+                    alert(`[${prevUser}] 님의 대기기한이 만료되었습니다. 예약 대기열이 비어 있어 즉시 대출가능 상태로 오픈됩니다.`);
                 }
 
                 if (isAdminAuthorized) renderAdminTable();

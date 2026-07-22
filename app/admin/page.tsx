@@ -5,8 +5,9 @@ import Link from "next/link";
 import { AdminBookTable, BookWithRentals } from "@/components/AdminBookTable";
 import { RentalHistoryModal, RentalLog } from "@/components/RentalHistoryModal";
 import { RentModal } from "@/components/RentModal";
+import { BookFormModal } from "@/components/BookFormModal";
 import { Book } from "@/components/BookCard";
-import { Shield, ArrowLeft, Calendar, Power, Save, Loader2, RefreshCw } from "lucide-react";
+import { Shield, ArrowLeft, Calendar, Save, Loader2, RefreshCw, Plus } from "lucide-react";
 
 export default function AdminPage() {
   const [books, setBooks] = useState<BookWithRentals[]>([]);
@@ -35,6 +36,17 @@ export default function AdminPage() {
     book: Book | null;
   }>({
     isOpen: false,
+    book: null,
+  });
+
+  // Book CRUD Form Modal State
+  const [bookFormModal, setBookFormModal] = useState<{
+    isOpen: boolean;
+    mode: "CREATE" | "EDIT" | null;
+    book: Book | null;
+  }>({
+    isOpen: false,
+    mode: null,
     book: null,
   });
 
@@ -133,12 +145,36 @@ export default function AdminPage() {
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
-        throw new Error(json.error || "유예 만료 처리 실패");
+        throw new Error(json.error || "대기 만료 처리 실패");
       }
       alert("유예 만료 처리가 완료되었습니다.");
       fetchBooks();
     } catch (err: any) {
       alert(err.message || "오류가 발생했습니다.");
+    }
+  };
+
+  // Delete Book Handler
+  const handleDeleteBook = async (bookId: number) => {
+    const targetBook = books.find((b) => b.id === bookId);
+    if (!targetBook) return;
+
+    if (!confirm(`‘${targetBook.title}’ 교재를 정말 삭제하시겠습니까?`)) return;
+
+    try {
+      const res = await fetch(`/api/admin/books?id=${bookId}`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "도서 삭제 실패");
+      }
+
+      alert("도서가 성공적으로 삭제되었습니다.");
+      fetchBooks();
+    } catch (err: any) {
+      alert(err.message || "삭제 실패");
     }
   };
 
@@ -239,18 +275,29 @@ export default function AdminPage() {
 
         {/* High-density Integrated Table Section */}
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="font-bold text-slate-900 text-lg">초고밀도 통합 도서 제어 현황</h2>
-              <p className="text-xs text-slate-500">실시간 대출, 반납, 3일 유예 승계 및 대기열 제어</p>
+              <p className="text-xs text-slate-500">실시간 대출, 반납, 3일 유예 승계 및 신규 등록/수정/삭제</p>
             </div>
-            <button
-              onClick={fetchBooks}
-              className="flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 px-3 py-2 rounded-lg transition-colors shadow-xs"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              새로고침
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() =>
+                  setBookFormModal({ isOpen: true, mode: "CREATE", book: null })
+                }
+                className="flex items-center gap-1.5 text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 px-3.5 py-2 rounded-lg transition-colors shadow-xs"
+              >
+                <Plus className="w-4 h-4" />
+                신규 교재 등록
+              </button>
+              <button
+                onClick={fetchBooks}
+                className="flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 px-3 py-2 rounded-lg transition-colors shadow-xs"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                새로고침
+              </button>
+            </div>
           </div>
 
           {loading ? (
@@ -271,6 +318,10 @@ export default function AdminPage() {
                   rentals: targetBook.rentals || [],
                 })
               }
+              onEditClick={(targetBook) =>
+                setBookFormModal({ isOpen: true, mode: "EDIT", book: targetBook })
+              }
+              onDeleteClick={handleDeleteBook}
             />
           )}
         </section>
@@ -290,6 +341,15 @@ export default function AdminPage() {
         type="RENT"
         book={rentModal.book}
         onClose={() => setRentModal({ isOpen: false, book: null })}
+        onSuccess={fetchBooks}
+      />
+
+      {/* Book Form Modal (Create & Edit) */}
+      <BookFormModal
+        isOpen={bookFormModal.isOpen}
+        mode={bookFormModal.mode}
+        book={bookFormModal.book}
+        onClose={() => setBookFormModal({ isOpen: false, mode: null, book: null })}
         onSuccess={fetchBooks}
       />
     </div>

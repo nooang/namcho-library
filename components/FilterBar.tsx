@@ -76,7 +76,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           <option value="ALL">전체 상태</option>
           <option value="AVAILABLE">대출가능</option>
           <option value="RENTED">대출중</option>
-          <option value="HOLDING">예약 유예중</option>
+          <option value="HOLDING">예약 대기중</option>
         </select>
       </div>
     </div>

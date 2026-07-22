@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import { ExamBanner } from "@/components/ExamBanner";
 import { FilterBar } from "@/components/FilterBar";
@@ -42,6 +43,8 @@ export default function Home() {
     type: null,
     book: null,
   });
+
+  const router = useRouter();
 
   // 1. 도서 데이터 페칭
   const fetchBooks = useCallback(async () => {
@@ -115,7 +118,7 @@ export default function Home() {
       setIsAdminLoggedIn(true);
       setShowAdminModal(false);
       setAdminPassword("");
-      alert("관리자로 로그인되었습니다.");
+      router.push("/admin");
     } catch (err: any) {
       setAdminAuthError(err.message);
     } finally {
@@ -155,7 +158,7 @@ export default function Home() {
               방송대 농학과 교재 대여 목록
             </h2>
             <p className="text-xs text-slate-500 mt-1">
-              남초회 회원들이 기부한 교재입니다. 대출 기간은 기본 30일이며 반납 시 1순위 예약자에게 3일 유예기간이 부여됩니다.
+              남초회 회원들이 기부한 교재입니다. 대출 기간은 기본 30일이며 반납 시 1순위 예약자에게 3일 대기기간이 부여됩니다.
             </p>
           </div>
           <button

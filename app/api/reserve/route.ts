@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -51,7 +53,7 @@ export async function POST(request: NextRequest) {
     // 현재 대출자가 본인인 경우 예약 불가
     if (book.borrower === userName.trim()) {
       return NextResponse.json(
-        { success: false, error: "본인이 현재 대출/유예 중인 도서에는 예약 신청을 할 수 없습니다." },
+        { success: false, error: "본인이 현재 대출/대기 중인 도서에는 예약 신청을 할 수 없습니다." },
         { status: 400 }
       );
     }
