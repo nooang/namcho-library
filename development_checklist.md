@@ -22,10 +22,10 @@
 ## 🛠️ Phase 1: 개발 환경 구성 및 데이터베이스 설정
 기본 프로젝트 보일러플레이트를 만들고 SQLite 스키마를 동기화하는 단계입니다.
 
-- [ ] **Next.js 프로젝트 초기화**
-  - [ ] App Router 기반 Next.js 최신 버전 설치
-  - [ ] TailwindCSS 및 관련 UI 패키지 환경 설정
-  - [ ] Lucide React (아이콘 라이브러리) 의존성 추가
+- [x] **Next.js 프로젝트 초기화**
+  - [x] App Router 기반 Next.js 최신 버전 설치
+  - [x] TailwindCSS 및 관련 UI 패키지 환경 설정
+  - [x] Lucide React (아이콘 라이브러리) 의존성 추가
 - [ ] **Prisma ORM & SQLite 설정**
   - [ ] Prisma Client 패키지 설치 및 초기화
   - [ ] local SQLite DB 연결 설정 (`schema.prisma`)
