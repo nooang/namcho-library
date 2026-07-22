@@ -26,9 +26,9 @@
   - [x] App Router 기반 Next.js 최신 버전 설치
   - [x] TailwindCSS 및 관련 UI 패키지 환경 설정
   - [x] Lucide React (아이콘 라이브러리) 의존성 추가
-- [ ] **Prisma ORM & SQLite 설정**
-  - [ ] Prisma Client 패키지 설치 및 초기화
-  - [ ] local SQLite DB 연결 설정 (`schema.prisma`)
+- [x] **Prisma ORM & SQLite 설정**
+  - [x] Prisma Client 패키지 설치 및 초기화
+  - [x] local SQLite DB 연결 설정 (`schema.prisma`)
 - [ ] **Prisma 스키마 모델 구축**
   - [ ] `Book` (도서 테이블) 스키마 정의
   - [ ] `Reservation` (예약 대기열 테이블) 스키마 정의
