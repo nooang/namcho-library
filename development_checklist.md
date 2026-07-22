@@ -29,24 +29,24 @@
 - [x] **Prisma ORM & SQLite 설정**
   - [x] Prisma Client 패키지 설치 및 초기화
   - [x] local SQLite DB 연결 설정 (`schema.prisma`)
-- [ ] **Prisma 스키마 모델 구축**
-  - [ ] `Book` (도서 테이블) 스키마 정의
-  - [ ] `Reservation` (예약 대기열 테이블) 스키마 정의
-  - [ ] `RentalLog` (누적 대여 기록 이력 테이블) 스키마 정의
-  - [ ] `SystemSetting` (시험기간 및 패스워드 설정 테이블) 스키마 정의
-- [ ] **데이터베이스 초기 마이그레이션 & 시딩(Seeding)**
-  - [ ] Prisma Migrate를 이용해 SQLite DB 물리 테이블 생성
-  - [ ] 목업용 도서 4종을 DB에 밀어 넣는 초기 시드 스크립트 작성 (`prisma/seed.ts`) 및 실행
+- [x] **Prisma 스키마 모델 구축**
+  - [x] `Book` (도서 테이블) 스키마 정의
+  - [x] `Reservation` (예약 대기열 테이블) 스키마 정의
+  - [x] `RentalLog` (누적 대여 기록 이력 테이블) 스키마 정의
+  - [x] `SystemSetting` (시험기간 및 패스워드 설정 테이블) 스키마 정의
+- [x] **데이터베이스 초기 마이그레이션 & 시딩(Seeding)**
+  - [x] Prisma Migrate를 이용해 SQLite DB 물리 테이블 생성
+  - [x] 목업용 도서 4종을 DB에 밀어 넣는 초기 시드 스크립트 작성 (`prisma/seed.ts`) 및 실행
 
 ---
 
 ## ⚙️ Phase 2: 백엔드 핵심 API 구현 (API Routes)
 비즈니스 로직(반납일 제한, 3일 유예 등)이 안전하게 트랜잭션 처리되는 백엔드 API를 개발합니다.
 
-- [ ] **도서 검색 및 필터 API**
-  - [ ] `[GET] /api/books`: 도서명 검색 및 학년/학기/상태 복합 필터 쿼리 처리
-- [ ] **대출 처리 API**
-  - [ ] `[POST] /api/rent`: 대출 신청 및 시험기간 겹침 여부에 따른 반납 예정일 단축(Capping) 알고리즘 적용
+- [x] **도서 검색 및 필터 API**
+  - [x] `[GET] /api/books`: 도서명 검색 및 학년/학기/상태 복합 필터 쿼리 처리
+- [x] **대출 처리 API**
+  - [x] `[POST] /api/rent`: 대출 신청 및 시험기간 겹침 여부에 따른 반납 예정일 단축(Capping) 알고리즘 적용
 - [ ] **반납 처리 API (관리자용)**
   - [ ] `[POST] /api/return`: 반납 완료 처리 및 대기 예약자가 존재할 경우 1순위 예약자용 3일 유예기간(`HOLDING`) 연산 적용
 - [ ] **유예기간 관리 API (관리자용)**

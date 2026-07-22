@@ -9,3 +9,47 @@ datasource db {
   provider = "sqlite"
   url      = env("DATABASE_URL")
 }
+
+// 1. 도서 정보 테이블
+model Book {
+  id           Int           @id @default(autoincrement())
+  title        String
+  grade        String        // 1, 2, 3, 4학년
+  semester     String        // 1, 2학기
+  imageUrl     String
+  status       String        // "AVAILABLE", "RENTED", "HOLDING"
+  borrower     String?       // 현재 대출자 또는 유예 대상자 이름
+  rentDate     String?       // 대출 시작일 (YYYY-MM-DD)
+  dueDate      String?       // 반납 예정일 (YYYY-MM-DD)
+  holdUntil    String?       // 3일 유예 기한 만료일 (YYYY-MM-DD)
+  reservations Reservation[]
+  rentals      RentalLog[]
+  createdAt    DateTime      @default(now())
+}
+
+// 2. 예약 대기열 테이블
+model Reservation {
+  id         Int      @id @default(autoincrement())
+  bookId     Int
+  book       Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  userName   String   // 예약자 성명
+  queueOrder Int      // 예약 대기 순번 (1, 2, 3...)
+  createdAt  DateTime @default(now())
+}
+
+// 3. 누적 대여 기록 이력 테이블
+model RentalLog {
+  id         Int      @id @default(autoincrement())
+  bookId     Int
+  book       Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  userName   String   // 대출자 성명
+  rentedAt   String   // 대출일 (YYYY-MM-DD)
+  returnedAt String   // 반납완료일 (미반납 시 "-")
+  createdAt  DateTime @default(now())
+}
+
+// 4. 시스템 설정 테이블 (시험기간 및 관리자 비밀번호 등)
+model SystemSetting {
+  key   String @id
+  value String
+}
