@@ -47,15 +47,15 @@
   - [x] `[GET] /api/books`: 도서명 검색 및 학년/학기/상태 복합 필터 쿼리 처리
 - [x] **대출 처리 API**
   - [x] `[POST] /api/rent`: 대출 신청 및 시험기간 겹침 여부에 따른 반납 예정일 단축(Capping) 알고리즘 적용
-- [ ] **반납 처리 API (관리자용)**
-  - [ ] `[POST] /api/return`: 반납 완료 처리 및 대기 예약자가 존재할 경우 1순위 예약자용 3일 유예기간(`HOLDING`) 연산 적용
-- [ ] **유예기간 관리 API (관리자용)**
-  - [ ] `[POST] /api/admin/expire-grace`: 3일 유예기간 초과 시 다음 순번 예약자에게 유예 승계 또는 AVAILABLE 전환 처리
-- [ ] **시험기간 관리 API (관리자용)**
-  - [ ] `[GET/POST] /api/admin/setting`: 시험기간 시작일/종료일 설정 및 강제 활성화 모드 데이터 읽기/쓰기
-- [ ] **관리자 보안 인증 API**
-  - [ ] `[POST] /api/admin/login`: 보안 비밀번호 해시 검증 및 JWT 발급을 통한 `httpOnly` 쿠키 탑재
-  - [ ] 관리자 전용 API 보호를 위한 Next.js Middleware 구축
+- [x] **반납 처리 API (관리자용)**
+  - [x] `[POST] /api/return`: 반납 완료 처리 및 대기 예약자가 존재할 경우 1순위 예약자용 3일 유예기간(`HOLDING`) 연산 적용
+- [x] **유예기간 관리 API (관리자용)**
+  - [x] `[POST] /api/admin/expire-grace`: 3일 유예기간 초과 시 다음 순번 예약자에게 유예 승계 또는 AVAILABLE 전환 처리
+- [x] **시험기간 관리 API (관리자용)**
+  - [x] `[GET/POST] /api/admin/setting`: 시험기간 시작일/종료일 설정 및 강제 활성화 모드 데이터 읽기/쓰기
+- [x] **관리자 보안 인증 API**
+  - [x] `[POST] /api/admin/login`: 보안 비밀번호 해시 검증 및 JWT 발급을 통한 `httpOnly` 쿠키 탑재
+  - [x] 관리자 전용 API 보호를 위한 Next.js Middleware 구축
 
 ---
 
