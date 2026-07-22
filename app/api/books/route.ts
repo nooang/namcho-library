@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
     const semester = searchParams.get("semester");
     const status = searchParams.get("status");
 
-    // 필터 조건 동적 동구
+    // 필터 조건 동적 구성
     const where: any = {};
 
     if (search) {
@@ -33,6 +33,25 @@ export async function GET(request: NextRequest) {
       where.status = status;
     }
 
+    // 시험기간 모드 여부 확인
+    const settings = await prisma.systemSetting.findMany({
+      where: { key: { in: ["exam_mode_manual", "exam_start", "exam_end"] } },
+    });
+    const settingsMap: Record<string, string> = {};
+    settings.forEach((s) => {
+      settingsMap[s.key] = s.value;
+    });
+
+    const todayStr = new Date().toISOString().split("T")[0];
+    const examModeManual = settingsMap["exam_mode_manual"] === "true";
+    const examStart = settingsMap["exam_start"] || "";
+    const examEnd = settingsMap["exam_end"] || "";
+    const isPeriodExam =
+      Boolean(examStart && examEnd) &&
+      todayStr >= examStart &&
+      todayStr <= examEnd;
+    const isExamMode = examModeManual || isPeriodExam;
+
     const books = await prisma.book.findMany({
       where,
       include: {
@@ -52,7 +71,12 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    return NextResponse.json({ success: true, data: books });
+    // 시험기간 모드일 때 예약자 명단을 빈 배열로 마스킹 (DB 데이터 보존)
+    const maskedBooks = isExamMode
+      ? books.map((book) => ({ ...book, reservations: [] }))
+      : books;
+
+    return NextResponse.json({ success: true, data: maskedBooks });
   } catch (error: any) {
     console.error("GET /api/books Error:", error);
     return NextResponse.json(

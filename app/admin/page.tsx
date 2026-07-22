@@ -7,7 +7,7 @@ import { RentalHistoryModal, RentalLog } from "@/components/RentalHistoryModal";
 import { RentModal } from "@/components/RentModal";
 import { BookFormModal } from "@/components/BookFormModal";
 import { Book } from "@/components/BookCard";
-import { Shield, ArrowLeft, Calendar, Save, Loader2, RefreshCw, Plus } from "lucide-react";
+import { Shield, ArrowLeft, Calendar, Save, Loader2, RefreshCw, Plus, AlertTriangle, Trash2 } from "lucide-react";
 
 export default function AdminPage() {
   const [books, setBooks] = useState<BookWithRentals[]>([]);
@@ -18,6 +18,11 @@ export default function AdminPage() {
   const [examEnd, setExamEnd] = useState("");
   const [examModeManual, setExamModeManual] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
+
+  // Reset State
+  const [showResetModal, setShowResetModal] = useState(false);
+  const [resetConfirmText, setResetConfirmText] = useState("");
+  const [resetting, setResetting] = useState(false);
 
   // History Modal State
   const [historyModal, setHistoryModal] = useState<{
@@ -178,6 +183,27 @@ export default function AdminPage() {
     }
   };
 
+  // Reset Handler
+  const handleReset = async () => {
+    if (resetConfirmText !== "초기화") return;
+    setResetting(true);
+    try {
+      const res = await fetch("/api/admin/reset", { method: "POST" });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "초기화 실패");
+      }
+      alert("전체 초기화가 완료되었습니다. 모든 대출/예약 상태가 초기화되었습니다.");
+      setShowResetModal(false);
+      setResetConfirmText("");
+      fetchBooks();
+    } catch (err: any) {
+      alert(err.message || "오류가 발생했습니다.");
+    } finally {
+      setResetting(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col">
       {/* Top Navbar Header */}
@@ -325,6 +351,39 @@ export default function AdminPage() {
             />
           )}
         </section>
+
+        {/* Danger Zone Section */}
+        <section className="border-2 border-red-200 bg-red-50/50 rounded-2xl p-6 space-y-4">
+          <div className="flex items-center gap-2 border-b border-red-200 pb-3">
+            <div className="p-1.5 bg-red-100 text-red-600 rounded-lg">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="font-bold text-red-800 text-base">위험 구역 (Danger Zone)</h2>
+              <p className="text-xs text-red-500">아래 작업은 되돌릴 수 없습니다. 신중하게 진행하세요.</p>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-red-200 rounded-xl p-4">
+            <div>
+              <p className="font-bold text-sm text-slate-800 flex items-center gap-1.5">
+                <Trash2 className="w-4 h-4 text-red-500" />
+                전체 데이터 초기화
+              </p>
+              <p className="text-xs text-slate-500 mt-0.5">
+                모든 도서의 대출자, 예약 대기열이 삭제됩니다.<br />
+                도서 목록 및 시스템 설정은 유지됩니다.
+              </p>
+            </div>
+            <button
+              onClick={() => { setShowResetModal(true); setResetConfirmText(""); }}
+              className="shrink-0 flex items-center gap-1.5 text-xs font-bold text-white bg-red-600 hover:bg-red-700 active:bg-red-800 px-4 py-2.5 rounded-lg transition-colors shadow-sm"
+            >
+              <Trash2 className="w-4 h-4" />
+              전체 초기화
+            </button>
+          </div>
+        </section>
       </main>
 
       {/* Rental History Modal */}
@@ -352,6 +411,76 @@ export default function AdminPage() {
         onClose={() => setBookFormModal({ isOpen: false, mode: null, book: null })}
         onSuccess={fetchBooks}
       />
+
+      {/* Reset Confirmation Modal */}
+      {showResetModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-red-200 space-y-5 animate-in fade-in zoom-in-95 duration-200">
+            {/* Header */}
+            <div className="flex items-start gap-3 border-b border-slate-100 pb-4">
+              <div className="p-2 bg-red-100 text-red-600 rounded-xl shrink-0 mt-0.5">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-bold text-slate-900 text-base">전체 초기화 확인</h3>
+                <p className="text-xs text-slate-500 mt-1">이 작업은 되돌릴 수 없습니다. 정말로 진행하시겠습니까?</p>
+              </div>
+            </div>
+
+            {/* Warning List */}
+            <div className="bg-red-50 border border-red-200 rounded-xl p-4 space-y-1.5">
+              <p className="text-xs font-bold text-red-700 mb-2">삭제되는 데이터:</p>
+              <div className="space-y-1">
+                {[
+                  "모든 도서의 대출 상태 → AVAILABLE 초기화",
+                  "모든 예약 대기열 전체 삭제",
+                ].map((item) => (
+                  <p key={item} className="text-xs text-red-600 flex items-center gap-1.5">
+                    <span className="text-red-400">•</span> {item}
+                  </p>
+                ))}
+              </div>
+              <p className="text-xs font-semibold text-slate-600 mt-3 pt-2 border-t border-red-200">
+                ✅ 유지되는 항목: 도서 목록, 대출 이력, 시스템 설정(비밀번호, 시험기간)
+              </p>
+            </div>
+
+            {/* Confirm Input */}
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-slate-700">
+                확인을 위해 아래 입력창에 <span className="text-red-600 font-bold">"초기화"</span>를 입력하세요.
+              </label>
+              <input
+                type="text"
+                value={resetConfirmText}
+                onChange={(e) => setResetConfirmText(e.target.value)}
+                placeholder="초기화"
+                className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 text-slate-800"
+              />
+            </div>
+
+            {/* Buttons */}
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => { setShowResetModal(false); setResetConfirmText(""); }}
+                className="flex-1 py-2.5 border border-slate-200 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                onClick={handleReset}
+                disabled={resetConfirmText !== "초기화" || resetting}
+                className="flex-1 py-2.5 bg-red-600 hover:bg-red-700 disabled:bg-red-300 disabled:cursor-not-allowed text-white rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+              >
+                {resetting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                {resetting ? "초기화 중..." : "전체 초기화 실행"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

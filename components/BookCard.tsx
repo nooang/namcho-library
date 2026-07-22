@@ -132,7 +132,7 @@ export const BookCard: React.FC<BookCardProps> = ({
       </div>
 
       {/* Footer Area: Reservation Count & Action Button */}
-      <div className="px-5 pb-5 pt-0 flex items-center justify-between gap-3">
+      <div className={`px-5 pb-5 pt-0 flex gap-3 ${book.status === "HOLDING" && !isExamMode ? "flex-col" : "items-center justify-between"}`}>
         {/* Reservation Hover Tooltip */}
         <div className="relative group/tooltip">
           <div className="flex items-center gap-1 text-xs text-slate-500 cursor-pointer hover:text-slate-700 font-medium">
@@ -158,38 +158,44 @@ export const BookCard: React.FC<BookCardProps> = ({
           )}
         </div>
 
-        {/* Action Button */}
-        <div>
-          {isExamMode ? (
-            <button
-              disabled
-              className="bg-slate-100 text-slate-400 text-xs font-semibold px-4 py-2 rounded-lg cursor-not-allowed border border-slate-200"
-            >
-              시험기간 차단
-            </button>
-          ) : book.status === "AVAILABLE" ? (
+        {/* Action Button(s) */}
+        {isExamMode ? (
+          <button
+            disabled
+            className="bg-slate-100 text-slate-400 text-xs font-semibold px-4 py-2 rounded-lg cursor-not-allowed border border-slate-200"
+          >
+            시험기간 차단
+          </button>
+        ) : book.status === "AVAILABLE" ? (
+          <button
+            onClick={() => onRentClick(book)}
+            className="bg-primary-600 hover:bg-primary-700 active:bg-primary-800 text-white text-xs font-semibold px-4 py-2 rounded-lg transition-colors shadow-sm"
+          >
+            대출 신청
+          </button>
+        ) : book.status === "HOLDING" ? (
+          <div className="flex gap-2 w-full">
             <button
               onClick={() => onRentClick(book)}
-              className="bg-primary-600 hover:bg-primary-700 active:bg-primary-800 text-white text-xs font-semibold px-4 py-2 rounded-lg transition-colors shadow-sm"
+              className="flex-1 bg-purple-600 hover:bg-purple-700 active:bg-purple-800 text-white text-xs font-semibold px-3 py-2 rounded-lg transition-colors shadow-sm whitespace-nowrap"
             >
-              대출 신청
+              대출 확정
             </button>
-          ) : book.status === "HOLDING" ? (
-            <button
-              onClick={() => onRentClick(book)}
-              className="bg-purple-600 hover:bg-purple-700 active:bg-purple-800 text-white text-xs font-semibold px-4 py-2 rounded-lg transition-colors shadow-sm"
-            >
-              1순위 대출
-            </button>
-          ) : (
             <button
               onClick={() => onReserveClick(book)}
-              className="bg-slate-800 hover:bg-slate-900 active:bg-black text-white text-xs font-semibold px-4 py-2 rounded-lg transition-colors shadow-sm flex items-center gap-1"
+              className="flex-1 bg-slate-800 hover:bg-slate-900 active:bg-black text-white text-xs font-semibold px-3 py-2 rounded-lg transition-colors shadow-sm flex items-center justify-center gap-1 whitespace-nowrap"
             >
               <Bookmark className="w-3 h-3" /> 예약 신청
             </button>
-          )}
-        </div>
+          </div>
+        ) : (
+          <button
+            onClick={() => onReserveClick(book)}
+            className="bg-slate-800 hover:bg-slate-900 active:bg-black text-white text-xs font-semibold px-4 py-2 rounded-lg transition-colors shadow-sm flex items-center gap-1"
+          >
+            <Bookmark className="w-3 h-3" /> 예약 신청
+          </button>
+        )}
       </div>
     </div>
   );

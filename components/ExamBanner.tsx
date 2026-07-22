@@ -22,7 +22,7 @@ export const ExamBanner: React.FC<ExamBannerProps> = ({
           <span>
             <strong>[시험기간 안내]</strong>{" "}
             {examStart && examEnd
-              ? `${examStart} ~ ${examEnd} 시험기간 집중 열람 기간입니다.`
+              ? `${examStart} ~ ${examEnd} 시험기간입니다.`
               : "현재 시험기간 모드가 활성화되었습니다."}{" "}
             시험공부 독점 방지를 위해 신규 대출 및 예약이 전면 차단됩니다.
           </span>
